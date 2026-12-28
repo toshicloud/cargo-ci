@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "toshi-cargo-ci-kit"
+version = "0.1.0"
+description = "Zero-dependency Python 3.11+ toolkit for Cargo workspace CI, CoW target seeding, affected-crate planning, and landing trains."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0 OR MIT" }
+authors = [{ name = "Toshi Cloud" }]
+dependencies = []
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "License :: OSI Approved :: Apache Software License",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.13",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+cargo-ci-kit = "cargo_ci_kit.cli:main"
+blob-mtime = "cargo_ci_kit.git_blob_mtime:main"
+worker-context = "cargo_ci_kit.worker_context:main"
+seed-refresh = "cargo_ci_kit.seed_refresh:main"
+landing-train = "cargo_ci_kit.landing_train:main"
+cache-prune = "cargo_ci_kit.cache_prune:main"
+lock-diff = "cargo_ci_kit.cargo_lock_diff:main"
+slow-tests = "cargo_ci_kit.summarize_slow_tests:main"
+rust-affected = "cargo_ci_kit.rust_affected.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
+ignore = ["B905"]

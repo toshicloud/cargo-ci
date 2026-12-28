@@ -12,9 +12,9 @@ import pytest
 
 SRC = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SRC))
-from cargo_ci_kit import rust_affected  # noqa: E402
-from cargo_ci_kit.rust_affected import AffectedConfig, graph, load_config  # noqa: E402
-from cargo_ci_kit.rust_affected.inputs import config_from_mapping  # noqa: E402
+from cargo_ci import rust_affected  # noqa: E402
+from cargo_ci.rust_affected import AffectedConfig, graph, load_config  # noqa: E402
+from cargo_ci.rust_affected.inputs import config_from_mapping  # noqa: E402
 
 
 def _write(path: Path, text: str) -> None:

@@ -1,4 +1,4 @@
-"""Allow `python -m cargo_ci_kit`."""
+"""Allow `python -m cargo_ci`."""
 
 from __future__ import annotations
 

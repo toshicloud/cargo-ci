@@ -10,7 +10,7 @@ from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SRC))
-from cargo_ci_kit import cargo_lock_diff, rust_affected  # noqa: E402
+from cargo_ci import cargo_lock_diff, rust_affected  # noqa: E402
 
 
 def _git(repo: Path, *args: str) -> str:

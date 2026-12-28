@@ -17,9 +17,9 @@ from unittest import mock
 
 SRC = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SRC))
-from cargo_ci_kit import landing_train, worker_context  # noqa: E402
+from cargo_ci import landing_train, worker_context  # noqa: E402
 
-TOOL = SRC / "cargo_ci_kit" / "landing_train.py"
+TOOL = SRC / "cargo_ci" / "landing_train.py"
 
 REAL_CP = shutil.which("cp") or "/bin/cp"
 

@@ -22,7 +22,7 @@ import pytest
 
 SRC = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SRC))
-from cargo_ci_kit import cache_prune  # noqa: E402
+from cargo_ci import cache_prune  # noqa: E402
 
 TARGET_PREFIX = "cargo-ci-target-"
 assert cache_prune.TARGET_PREFIXES == ()
@@ -630,7 +630,7 @@ def test_the_client_sends_a_user_agent_header(monkeypatch):
     client = cache_prune.GitHubClient("owner/repo", "token")
     assert client.delete(7) is True
     assert len(created) == 1
-    assert created[0].headers[0].get("User-Agent") == "cargo-ci-kit-cache-prune"
+    assert created[0].headers[0].get("User-Agent") == "cargo-ci-cache-prune"
 
 def test_cli_target_prefix_flag_overrides_empty_default(monkeypatch, capsys):
     monkeypatch.setattr(cache_prune, "TARGET_PREFIXES", ())

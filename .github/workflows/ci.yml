@@ -34,11 +34,11 @@ jobs:
         run: pytest -q
       - name: CLI help smoke
         run: |
-          cargo-ci-kit --help
+          cargo-ci --help
           for cmd in blob-mtime worker-context seed-refresh landing-train cache-prune lock-diff slow-tests rust-affected; do
-            cargo-ci-kit "$cmd" --help
+            cargo-ci "$cmd" --help
           done
-          PYTHONPATH=src python3 -m cargo_ci_kit --help
+          PYTHONPATH=src python3 -m cargo_ci --help
           for cmd in blob-mtime worker-context seed-refresh landing-train cache-prune lock-diff slow-tests rust-affected; do
-            PYTHONPATH=src python3 -m cargo_ci_kit "$cmd" --help
+            PYTHONPATH=src python3 -m cargo_ci "$cmd" --help
           done

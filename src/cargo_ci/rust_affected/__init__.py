@@ -11,8 +11,8 @@ tree leave `rust` false and the CI Rust job skipped.
 Repository-specific paths live in `affected.toml` (see README) or `AffectedConfig`,
 never in hardcoded defaults.
 
-    cargo-ci-kit rust-affected --all
-    cargo-ci-kit rust-affected --base <sha> [--head <sha>] [--diff-only]
+    cargo-ci rust-affected --all
+    cargo-ci rust-affected --base <sha> [--head <sha>] [--diff-only]
 
 Prints {"rust": bool, "scope": "all"|"some"|"none"|"undecided", "crates": [names]}.
 `--ci` emits GitHub step outputs.

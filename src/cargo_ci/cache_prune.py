@@ -353,7 +353,7 @@ class GitHubClient:
             "Accept": "application/vnd.github+json",
             "Authorization": f"Bearer {self._token}",
             "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "cargo-ci-kit-cache-prune",
+            "User-Agent": "cargo-ci-cache-prune",
         }
         transient_retries = 0
         rate_retries = 0

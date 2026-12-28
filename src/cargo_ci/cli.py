@@ -1,4 +1,4 @@
-"""Unified command-line entry point for cargo-ci-kit."""
+"""Unified command-line entry point for cargo-ci."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def _usage(program: str) -> str:
 def main(argv: Sequence[str] | None = None) -> int:
     _register()
     args = list(sys.argv[1:] if argv is None else argv)
-    program = "cargo-ci-kit"
+    program = "cargo-ci"
     if not args or args[0] in ("-h", "--help"):
         print(_usage(program))
         return 0

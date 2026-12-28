@@ -592,9 +592,11 @@ print("git_blob_mtime: applied seed test")
         self.assertEqual(result["seed_status"], "seeded")
         self.assertEqual(result["landed"], ["b1"])
         self.assertIn("seed target: seeded", result["details"])
-        cp_lines = self._log_lines(cp_log)
-        self.assertEqual(len(cp_lines), 1, cp_lines)
-        self.assertIn("--reflink=always", cp_lines[0])
+        cp_lines: list[str] = []
+        if sys.platform != "darwin":
+            cp_lines = self._log_lines(cp_log)
+            self.assertEqual(len(cp_lines), 1, cp_lines)
+            self.assertIn("--reflink=always", cp_lines[0])
         blob_calls = [json.loads(line) for line in self._log_lines(blob_log)]
         self.assertEqual(len(blob_calls), 1, blob_calls)
         self.assertEqual(
@@ -609,13 +611,15 @@ print("git_blob_mtime: applied seed test")
         )
         wt_path = Path(blob_calls[0][1])
         self.assertEqual(wt_path.name, "wt")
-        cp_args = cp_lines[0].split()
-        self.assertEqual(cp_args[-2], str(seed.resolve()))
-        staged = Path(cp_args[-1])
-        self.assertEqual(staged.name, "target")
-        self.assertTrue(staged.parent.name.startswith(".target-seed-"))
-        self.assertEqual(staged.parent.parent, wt_path.parent)
+        if sys.platform != "darwin":
+            cp_args = cp_lines[0].split()
+            self.assertEqual(cp_args[-2], str(seed.resolve()))
+            staged = Path(cp_args[-1])
+            self.assertEqual(staged.name, "target")
+            self.assertTrue(staged.parent.name.startswith(".target-seed-"))
+            self.assertEqual(staged.parent.parent, wt_path.parent)
 
+    @unittest.skipIf(sys.platform == "darwin", "Linux cp --reflink=always subprocess harness; Darwin clonefile failure/fallback paths are unit-tested via mock")
     def test_run_train_seed_env_var_and_reflink_unsupported_fallback(self) -> None:
         self._branch_with_file("b1", "file1.txt", "one\n")
         seed, bin_dir, cp_log, blob_log, stub = self._seed_fixtures()

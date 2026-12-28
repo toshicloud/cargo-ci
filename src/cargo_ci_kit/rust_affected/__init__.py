@@ -370,6 +370,15 @@ def diff_plan(
         prepare_sources()
     if _has_tree_include_reader(set(changed)):
         return {"rust": True, "scope": UNDECIDED, "crates": []}
+    # A non-.rs file can still be a build input of a member (for example read by
+    # build.rs via std::fs). Discover member folders from Cargo.toml manifests
+    # without requiring a Rust toolchain; fail closed if discovery fails.
+    try:
+        members, _dependents = _workspace_graph_py()
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError):
+        return {"rust": True, "scope": UNDECIDED, "crates": []}
+    if any(graph.owner(path, members) is not None for path in changed):
+        return {"rust": True, "scope": UNDECIDED, "crates": []}
     return {"rust": False, "scope": "none", "crates": []}
 
 
@@ -414,7 +423,10 @@ def _plan(
         return everything
     if cfg.lockfile in changed:
         changed = [path for path in changed if path != cfg.lockfile]
-    if any(is_root_invalidator(path, cfg) for path in changed):
+    if any(
+        is_root_invalidator(path, cfg) or is_fail_closed(path, cfg)
+        for path in changed
+    ):
         return everything
     changed = [path for path in changed if not is_non_rust(path, cfg)]
     if not changed and not lock_ws:
@@ -437,7 +449,7 @@ def _plan(
             touched.add(pid)
     include_targets: set[str] = set()
     for path in changed:
-        if is_root_invalidator(path, cfg):
+        if is_root_invalidator(path, cfg) or is_fail_closed(path, cfg):
             return everything
         if is_non_rust(path, cfg):
             continue
@@ -458,7 +470,7 @@ def _plan(
         elif owner is not None:
             touched.add(owner)
             include_targets.add(path)
-        elif is_fail_closed(path, cfg) or is_rust_path(path, cfg):
+        elif is_rust_path(path, cfg):
             return everything
         else:
             include_targets.add(path)
@@ -632,20 +644,24 @@ def _ci_plan(args) -> tuple[str, list[str], bool, list[str], bool]:
             scope, crates = result["scope"], result["crates"]
     examples = False
     example_crates: list[str] = []
-    if cfg.examples_path and changed is not None:
-        try:
-            example_crates = _plan_examples(
-                changed,
-                sorted(touched),
-                base=args.base,
-                head=args.head,
-                config=cfg,
-            )
-            examples = bool(example_crates)
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:
-            print(f"Cannot resolve examples, running all example checks: {exc}", file=sys.stderr)
+    if cfg.examples_path:
+        if scope == "all" or changed is None:
             example_crates = example_plan.all_example_names_safe(_root(), cfg.examples_path)
             examples = True
+        else:
+            try:
+                example_crates = _plan_examples(
+                    changed,
+                    sorted(touched),
+                    base=args.base,
+                    head=args.head,
+                    config=cfg,
+                )
+                examples = bool(example_crates)
+            except (OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:
+                print(f"Cannot resolve examples, running all example checks: {exc}", file=sys.stderr)
+                example_crates = example_plan.all_example_names_safe(_root(), cfg.examples_path)
+                examples = True
     test_tools = bool(cfg.test_tools) and (
         scope == "all" or not set(cfg.test_tools).isdisjoint(crates)
     )

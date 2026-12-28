@@ -244,11 +244,6 @@ non_rust_schemas = ["schemas/known-non-rust.schema.json"]
 # Any matching path fails closed to scope "all" (e.g. CI helper scripts).
 fail_closed_paths = ["scripts/ci.sh"]
 
-# External inputs and the workspace crates that read them.
-[extra_owners]
-"schemas/api.json" = ["crate-api"]
-"contracts/" = ["crate-proto", "crate-client"]
-
 # Optional standalone examples workspace (directory relative to repo root).
 examples_path = "examples/"
 examples_fail_closed_files = ["scripts/check-examples.sh"]
@@ -261,6 +256,12 @@ rust_jobs = ["rust", "rust-lint"]
 test_tools = ["crate-cli"]
 # Main lockfile path (default "Cargo.lock").
 lockfile = "Cargo.lock"
+
+# External inputs and the workspace crates that read them.
+# Keep tables after all top-level keys.
+[extra_owners]
+"schemas/api.json" = ["crate-api"]
+"contracts/" = ["crate-proto", "crate-client"]
 ```
 
 Library use example:

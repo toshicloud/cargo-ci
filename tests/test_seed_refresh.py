@@ -36,7 +36,7 @@ class SeedRefreshTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
-        self.tmp = Path(self._tmp.name)
+        self.tmp = Path(self._tmp.name).resolve()
         self.repo = self.tmp / "repo"
         self.repo.mkdir()
         run_git(self.repo, "init", "-b", "main")
@@ -388,8 +388,8 @@ print("git_blob_mtime: applied seed test")
         self.assertEqual(present.returncode, 0, present.stderr)
         data = json.loads(present.stdout)
         self.assertEqual(data["status"], "present")
-        self.assertEqual(data["seed_target"], str(target))
-        self.assertEqual(data["seed_manifest"], str(gen / "seed-blobs.tsv"))
+        self.assertEqual(data["seed_target"], str(target.resolve()))
+        self.assertEqual(data["seed_manifest"], str((gen / "seed-blobs.tsv").resolve()))
         self.assertEqual(data["manifest_base"], self.base_sha)
         self.assertIsNotNone(data["manifest_mtime"])
         self.assertIsInstance(data["reflink_supported"], bool)
@@ -655,7 +655,7 @@ print("git_blob_mtime: applied seed test")
         self.assert_worker_seeded(result, wt, "default\n")
         calls = self.blob_calls(log)
         self.assertEqual(len(calls), 1, calls)
-        self.assertEqual(calls[0][-1], str(target.parent / "seed-blobs.tsv"))
+        self.assertEqual(calls[0][-1], str((target.parent / "seed-blobs.tsv").resolve()))
 
     def test_missing_default_cache_seed_is_not_configured(self):
         wt = self.add_worktree("auto-missing")
@@ -735,7 +735,7 @@ print("git_blob_mtime: applied seed test")
         )
         self.assert_worker_seeded(result, wt, "current\n")
         calls = self.blob_calls(log)
-        self.assertEqual(calls[0][-1], str(target.parent / "seed-blobs.tsv"))
+        self.assertEqual(calls[0][-1], str((target.parent / "seed-blobs.tsv").resolve()))
 
     def test_macos_clonefile_success_without_cp(self):
         src = self.tmp / "clone-src"

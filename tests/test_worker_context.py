@@ -279,15 +279,16 @@ print("git_blob_mtime: applied seed test")
             (target / "debug" / "artifact.bin").read_text(encoding="utf-8"),
             "seeded\n",
         )
-        cp_lines = self.read_log(cp_log)
-        self.assertEqual(len(cp_lines), 1, cp_lines)
-        self.assertIn("--reflink=always", cp_lines[0])
-        cp_args = cp_lines[0].split()
-        self.assertEqual(cp_args[-2], str(seed.resolve()))
-        staged = Path(cp_args[-1])
-        self.assertEqual(staged.name, "target")
-        self.assertTrue(staged.parent.name.startswith(".target-seed-"))
-        self.assertEqual(staged.parent.parent, wt.resolve())
+        if sys.platform != "darwin":
+            cp_lines = self.read_log(cp_log)
+            self.assertEqual(len(cp_lines), 1, cp_lines)
+            self.assertIn("--reflink=always", cp_lines[0])
+            cp_args = cp_lines[0].split()
+            self.assertEqual(cp_args[-2], str(seed.resolve()))
+            staged = Path(cp_args[-1])
+            self.assertEqual(staged.name, "target")
+            self.assertTrue(staged.parent.name.startswith(".target-seed-"))
+            self.assertEqual(staged.parent.parent, wt.resolve())
         self.assertEqual(self.staging_leftovers(wt), [])
         blob_calls = [json.loads(line) for line in self.read_log(blob_log)]
         self.assertEqual(len(blob_calls), 1, blob_calls)
@@ -333,8 +334,10 @@ print("git_blob_mtime: applied seed test")
         )
         self.assertFalse((wt / "target" / "target").exists())
         self.assertEqual(self.staging_leftovers(wt), [])
-        self.assertIn("--reflink=always", self.read_log(cp_log)[0])
+        if sys.platform != "darwin":
+            self.assertIn("--reflink=always", self.read_log(cp_log)[0])
 
+    @unittest.skipIf(sys.platform == "darwin", "Linux cp --reflink=always subprocess harness; Darwin clonefile failure/fallback paths are unit-tested via mock")
     def test_reflink_unsupported_cleans_partial_target(self):
         wt = self.add_worktree("seed-fail")
         seed = self.make_seed("fail-seed")
@@ -365,6 +368,7 @@ print("git_blob_mtime: applied seed test")
         self.assertIn("--reflink=always", self.read_log(cp_log)[0])
         self.assertEqual(self.staging_leftovers(wt), [])
 
+    @unittest.skipIf(sys.platform == "darwin", "Linux cp --reflink=always subprocess harness; Darwin clonefile failure/fallback paths are unit-tested via mock")
     def test_reflink_failure_preserves_existing_empty_target(self):
         wt = self.add_worktree("seed-preserve")
         (wt / "target").mkdir()
@@ -394,6 +398,7 @@ print("git_blob_mtime: applied seed test")
         self.assertEqual(self.staging_leftovers(wt), [])
         self.assertEqual(self.read_log(blob_log), [])
 
+    @unittest.skipIf(sys.platform == "darwin", "Linux cp --reflink=always subprocess harness; Darwin clonefile failure/fallback paths are unit-tested via mock")
     def test_allow_full_copy_falls_back_after_reflink_failure(self):
         wt = self.add_worktree("seed-full")
         seed = self.make_seed("full-seed")
@@ -579,7 +584,8 @@ print("git_blob_mtime: applied seed test")
         self.assertTrue((wt / "target").is_dir())
         self.assertEqual(list((wt / "target").iterdir()), [])
         self.assertEqual(self.staging_leftovers(wt), [])
-        self.assertEqual(len(self.read_log(cp_log)), 1)
+        if sys.platform != "darwin":
+            self.assertEqual(len(self.read_log(cp_log)), 1)
 
     def test_real_git_blob_mtime_rustc_mismatch_rejects_seed(self):
         wt = self.add_worktree("real-mismatch")

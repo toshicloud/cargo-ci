@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -13,6 +14,7 @@ SRC = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SRC))
 from cargo_ci_kit import rust_affected  # noqa: E402
 from cargo_ci_kit.rust_affected import AffectedConfig, graph, load_config  # noqa: E402
+from cargo_ci_kit.rust_affected.inputs import config_from_mapping  # noqa: E402
 
 
 def _write(path: Path, text: str) -> None:
@@ -487,6 +489,112 @@ def test_pure_python_never_invokes_cargo(workspace: Path, monkeypatch: pytest.Mo
     )
     got = rust_affected.plan(["crates/lib/src/lib.rs"], pure_python=True)
     assert got["scope"] == "some"
+
+def _add_examples_workspace(ws: Path) -> None:
+    _write(
+        ws / "examples/Cargo.toml",
+        '[workspace]\nmembers = ["demo"]\n'
+        '[workspace.dependencies]\ncrate-lib = { path = "../crates/lib" }\n',
+    )
+    _write(
+        ws / "examples/demo/Cargo.toml",
+        '[package]\nname = "demo"\nversion = "0.1.0"\n'
+        '[dependencies]\ncrate-lib = { workspace = true }\n',
+    )
+    _write(ws / "examples/demo/src/main.rs", "fn main() {}\n")
+    _write(ws / "examples/Cargo.lock", "# lock\n")
+
+
+def test_ci_all_and_root_invalidator_include_configured_examples(
+    workspace: Path, tmp_path: Path, capsys
+):
+    _add_examples_workspace(workspace)
+    config = tmp_path / "affected.toml"
+    _write(config, 'examples_path = "examples/"\n')
+
+    assert rust_affected.main(
+        ["--root", str(workspace), "--config", str(config), "--all", "--ci"]
+    ) == 0
+    fields = dict(line.split("=", 1) for line in capsys.readouterr().out.strip().splitlines())
+    assert fields["scope"] == "all"
+    assert fields["examples"] == "true"
+    assert json.loads(fields["example_crates"]) == ["demo"]
+
+    _init_repo(workspace)
+    _git(workspace, "add", "-A")
+    _git(workspace, "commit", "-q", "-m", "base")
+    base = _git(workspace, "rev-parse", "HEAD")
+    _write(workspace / "Cargo.toml", '[workspace]\nmembers = ["crates/*"]\nresolver = "2"\n# changed\n')
+    _git(workspace, "commit", "-q", "-am", "root invalidator")
+    head = _git(workspace, "rev-parse", "HEAD")
+    assert rust_affected.main(
+        [
+            "--root",
+            str(workspace),
+            "--config",
+            str(config),
+            "--base",
+            base,
+            "--head",
+            head,
+            "--pure-python",
+            "--ci",
+        ]
+    ) == 0
+    fields = dict(line.split("=", 1) for line in capsys.readouterr().out.strip().splitlines())
+    assert fields["scope"] == "all"
+    assert fields["examples"] == "true"
+    assert json.loads(fields["example_crates"]) == ["demo"]
+
+
+def test_fail_closed_paths_win_over_member_ownership(workspace: Path):
+    cfg = AffectedConfig(fail_closed_paths=("crates/app/build.rs",))
+    assert rust_affected.diff_plan(["crates/app/build.rs"], config=cfg) == {
+        "rust": True,
+        "scope": "all",
+        "crates": [],
+    }
+    assert rust_affected.plan(["crates/app/build.rs"], pure_python=True, config=cfg) == {
+        "rust": True,
+        "scope": "all",
+        "crates": [],
+    }
+
+
+def test_diff_plan_marks_member_owned_non_rust_build_inputs_undecided(workspace: Path):
+    _write(workspace / "crates/app/schema.json", "{}\n")
+    _write(workspace / "scripts/helper.txt", "helper\n")
+    _write(workspace / "docs/notes.md", "notes\n")
+    assert rust_affected.diff_plan(["crates/app/schema.json"]) == {
+        "rust": True,
+        "scope": "undecided",
+        "crates": [],
+    }
+    assert rust_affected.plan(["crates/app/schema.json"], pure_python=True) == {
+        "rust": True,
+        "scope": "some",
+        "crates": ["crate-app"],
+    }
+    for outside in ("scripts/helper.txt", "docs/notes.md"):
+        assert rust_affected.diff_plan([outside]) == {
+            "rust": False,
+            "scope": "none",
+            "crates": [],
+        }
+
+
+def test_readme_affected_toml_example_parses():
+    readme = Path(__file__).resolve().parents[1] / "README.md"
+    text = readme.read_text(encoding="utf-8")
+    start = text.index("```toml\n") + len("```toml\n")
+    end = text.index("\n```", start)
+    table = tomllib.loads(text[start:end])
+    cfg = config_from_mapping(table)
+    assert cfg.root_invalidators == ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml")
+    assert cfg.examples_path == "examples/"
+    assert cfg.extra_owners_for("schemas/api.json") == ("crate-api",)
+    assert cfg.extra_owners_for("contracts/foo.proto") == ("crate-proto", "crate-client")
+
 
 def test_cli_affected_config_controls_diff_plan(workspace: Path, tmp_path: Path, capsys):
     _init_repo(workspace)

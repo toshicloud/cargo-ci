@@ -11,7 +11,7 @@ import pytest
 
 SRC = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SRC))
-from cargo_ci_kit import git_blob_mtime  # noqa: E402
+from cargo_ci import git_blob_mtime  # noqa: E402
 
 
 def _git(repo: Path, *args: str) -> str:

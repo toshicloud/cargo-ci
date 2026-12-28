@@ -11,10 +11,10 @@ from unittest import mock
 
 SRC = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SRC))
-from cargo_ci_kit import seed_refresh, worker_context  # noqa: E402
+from cargo_ci import seed_refresh, worker_context  # noqa: E402
 
-TOOL = SRC / "cargo_ci_kit" / "seed_refresh.py"
-WORKER_TOOL = SRC / "cargo_ci_kit" / "worker_context.py"
+TOOL = SRC / "cargo_ci" / "seed_refresh.py"
+WORKER_TOOL = SRC / "cargo_ci" / "worker_context.py"
 
 REAL_CP = shutil.which("cp") or "/bin/cp"
 

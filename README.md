@@ -1,4 +1,4 @@
-# toshi-cargo-ci-kit
+# toshi-cargo-ci
 
 Zero-dependency Python 3.11+ toolkit for Cargo workspace CI:
 
@@ -21,29 +21,29 @@ python3 -m pip install .
 python3 -m pip install -e ".[dev]"
 ```
 
-The project installs one umbrella CLI (`cargo-ci-kit`) plus one console script per tool:
+The project installs one umbrella CLI (`cargo-ci`) plus one console script per tool:
 `blob-mtime`, `worker-context`, `seed-refresh`, `landing-train`, `cache-prune`,
 `lock-diff`, `slow-tests`, and `rust-affected`.
 
 Module entry points also work without installation:
 
 ```bash
-PYTHONPATH=src python3 -m cargo_ci_kit --help
-PYTHONPATH=src python3 -m cargo_ci_kit rust-affected --help
+PYTHONPATH=src python3 -m cargo_ci --help
+PYTHONPATH=src python3 -m cargo_ci rust-affected --help
 ```
 
 ## Subcommands
 
-### `cargo-ci-kit blob-mtime` (module `cargo_ci_kit.git_blob_mtime`)
+### `cargo-ci blob-mtime` (module `cargo_ci.git_blob_mtime`)
 
 Deterministic git-blob mtime stamping for CoW Cargo target seeds. Uses exact Git blob SHA
 equality so unchanged workspace crates stay `Fresh` while modified, added, or dirty files
 get `mtime > built_at + 1`.
 
 ```bash
-cargo-ci-kit blob-mtime --repo <repo> prepare-seed [--t-base EPOCH]
-cargo-ci-kit blob-mtime --repo <repo> finalize-seed --manifest <seed-blobs.tsv> [--t-base EPOCH]
-cargo-ci-kit blob-mtime --repo <repo> apply --manifest <seed-blobs.tsv> [--root-invalidator PATH ...]
+cargo-ci blob-mtime --repo <repo> prepare-seed [--t-base EPOCH]
+cargo-ci blob-mtime --repo <repo> finalize-seed --manifest <seed-blobs.tsv> [--t-base EPOCH]
+cargo-ci blob-mtime --repo <repo> apply --manifest <seed-blobs.tsv> [--root-invalidator PATH ...]
 ```
 
 - `prepare-seed`: refuses dirty trees; stamps every clean tracked regular file to `t_base`
@@ -56,13 +56,13 @@ cargo-ci-kit blob-mtime --repo <repo> apply --manifest <seed-blobs.tsv> [--root-
   Root invalidator defaults are generic (`Cargo.lock`, `Cargo.toml`, `rust-toolchain.toml`);
   `--root-invalidator` adds extra files or directory prefixes (ending in `/`).
 
-### `cargo-ci-kit worker-context` (module `cargo_ci_kit.worker_context`)
+### `cargo-ci worker-context` (module `cargo_ci.worker_context`)
 
 Prepares an already-landed worker checkout without destroying local work and prints a JSON
 summary including the recommended bounded Cargo environment.
 
 ```bash
-cargo-ci-kit worker-context [--branch NAME] [--base origin/main]
+cargo-ci worker-context [--branch NAME] [--base origin/main]
     [--seed-target DIR] [--seed-manifest FILE] [--seed-name NAME]
     [--allow-full-copy] [--no-seed]
 ```
@@ -82,12 +82,12 @@ cargo-ci-kit worker-context [--branch NAME] [--base origin/main]
 - Generation targets under `generations/<id>/target` are protected by a shared `flock` reader
   lock (`.reader.lock`) so refresh cleanup never removes a generation in use.
 
-### `cargo-ci-kit seed-refresh` (module `cargo_ci_kit.seed_refresh`)
+### `cargo-ci seed-refresh` (module `cargo_ci.seed_refresh`)
 
 Atomically refreshes a persistent CoW Cargo target seed from a trusted base ref.
 
 ```bash
-cargo-ci-kit seed-refresh [--seed-dir DIR] [--seed-name NAME] [--base origin/main]
+cargo-ci seed-refresh [--seed-dir DIR] [--seed-name NAME] [--base origin/main]
     [--packages a,b] [--profile NAME] [--cmd COMMAND] [--dry-run] [--status]
 ```
 
@@ -102,13 +102,13 @@ cargo-ci-kit seed-refresh [--seed-dir DIR] [--seed-name NAME] [--base origin/mai
 - `--cmd` overrides the build command; default is `cargo test --no-run --locked --workspace`
   (or `-p <package>` for each comma-separated `--packages` entry) with optional `--profile`.
 
-### `cargo-ci-kit landing-train` (module `cargo_ci_kit.landing_train`)
+### `cargo-ci landing-train` (module `cargo_ci.landing_train`)
 
 Integrates candidate branches/PRs onto a base ref in a throwaway detached worktree, filters
 textual conflicts, runs gates once on the combined tree, and bisects failures in O(log N).
 
 ```bash
-cargo-ci-kit landing-train --base main --branches feat/a feat/b
+cargo-ci landing-train --base main --branches feat/a feat/b
     [--prs 12 34] [--verify] [--verify-cmd COMMAND ...]
     [--gate-cmd COMMAND ...] [--worktree-root DIR] [--affected-config affected.toml]
     [--seed-target DIR] [--seed-manifest FILE] [--allow-full-copy]
@@ -129,12 +129,12 @@ cargo-ci-kit landing-train --base main --branches feat/a feat/b
   cargo/mise, the train refuses unless `--worktree-root` or `CARGO_CI_LANDING_ROOT` points at a
   disk filesystem.
 
-### `cargo-ci-kit cache-prune` (module `cargo_ci_kit.cache_prune`)
+### `cargo-ci cache-prune` (module `cargo_ci.cache_prune`)
 
 Prunes superseded GitHub Actions caches. Dry-run by default; only `--apply` deletes.
 
 ```bash
-cargo-ci-kit cache-prune --repo OWNER/REPO --token TOKEN
+cargo-ci cache-prune --repo OWNER/REPO --token TOKEN
     [--apply] [--json] [--target-prefix PREFIX ...] [--legacy-prefix PREFIX ...]
 ```
 
@@ -152,13 +152,13 @@ Rules:
 `--repo` / `--token` default to `GITHUB_REPOSITORY` / `GITHUB_TOKEN` and the token is never
 printed. Deletes run concurrently with bounded retries; a 404 on delete is counted as already gone.
 
-### `cargo-ci-kit lock-diff` (module `cargo_ci_kit.cargo_lock_diff`)
+### `cargo-ci lock-diff` (module `cargo_ci.cargo_lock_diff`)
 
 External-package `Cargo.lock` hashing and diff classification.
 
 ```bash
-cargo-ci-kit lock-diff [--root PATH] [--extra-lock REL_PATH ...]
-cargo-ci-kit lock-diff [--root PATH] [--lock REL_PATH] --base REF [--head REF]
+cargo-ci lock-diff [--root PATH] [--extra-lock REL_PATH ...]
+cargo-ci lock-diff [--root PATH] [--lock REL_PATH] --base REF [--head REF]
 ```
 
 - Without `--base`: prints a SHA-256 key over external packages in `Cargo.lock`, optional
@@ -169,12 +169,12 @@ cargo-ci-kit lock-diff [--root PATH] [--lock REL_PATH] --base REF [--head REF]
   names; external changes, member additions/removals/version bumps, unreadable refs, or
   malformed TOML fail closed to `global=true`.
 
-### `cargo-ci-kit slow-tests` (module `cargo_ci_kit.summarize_slow_tests`)
+### `cargo-ci slow-tests` (module `cargo_ci.summarize_slow_tests`)
 
 Summarizes the slowest test cases from nextest's JUnit XML and warns on slow-test creep.
 
 ```bash
-cargo-ci-kit slow-tests --junit path/to/junit.xml [--top N] [--warn-seconds SECONDS]
+cargo-ci slow-tests --junit path/to/junit.xml [--top N] [--warn-seconds SECONDS]
     [--allowlist TEST ...] [--allowlist-file FILE]
 ```
 
@@ -183,13 +183,13 @@ Writes a compact table plus total CPU-seconds to `GITHUB_STEP_SUMMARY` when set,
 for missing or corrupt JUnit files so it never masks real test failures. Allowlist defaults to
 empty; `--allowlist-file` accepts one test name per line (`#` comments allowed).
 
-### `cargo-ci-kit rust-affected` (module `cargo_ci_kit.rust_affected`)
+### `cargo-ci rust-affected` (module `cargo_ci.rust_affected`)
 
 Plans which Rust workspace crates a change affects.
 
 ```bash
-cargo-ci-kit rust-affected --all
-cargo-ci-kit rust-affected --base <sha> [--head <sha>] [--diff-only]
+cargo-ci rust-affected --all
+cargo-ci rust-affected --base <sha> [--head <sha>] [--diff-only]
     [--pure-python|--no-cargo] [--ci] [--expand-sparse]
     [--root PATH] [--config affected.toml]
 ```
@@ -268,7 +268,7 @@ Library use example:
 
 ```python
 from pathlib import Path
-from cargo_ci_kit.rust_affected import AffectedConfig, load_config, plan
+from cargo_ci.rust_affected import AffectedConfig, load_config, plan
 
 config = load_config(root=Path("."))
 result = plan(["crates/core/src/lib.rs"], pure_python=True, config=config)
@@ -295,7 +295,7 @@ print(result)  # {"rust": True, "scope": "some", "crates": [...]}
 python3 -m pip install -e ".[dev]"
 ruff check src tests
 pytest -q
-PYTHONPATH=src python3 -m cargo_ci_kit --help
+PYTHONPATH=src python3 -m cargo_ci --help
 ```
 
 Tests use real temporary git repositories, real `flock`/symlink/mtime/diff/graph assertions,

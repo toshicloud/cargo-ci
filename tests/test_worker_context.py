@@ -9,10 +9,10 @@ from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SRC))
-from cargo_ci_kit import worker_context  # noqa: E402
+from cargo_ci import worker_context  # noqa: E402
 
-TOOL = SRC / "cargo_ci_kit" / "worker_context.py"
-BLOB_TOOL = SRC / "cargo_ci_kit" / "git_blob_mtime.py"
+TOOL = SRC / "cargo_ci" / "worker_context.py"
+BLOB_TOOL = SRC / "cargo_ci" / "git_blob_mtime.py"
 
 REAL_CP = shutil.which("cp") or "/bin/cp"
 

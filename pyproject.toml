@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "toshi-cargo-ci"
-version = "0.1.0"
+version = "0.1.1"
 description = "Zero-dependency Python 3.11+ toolkit for Cargo workspace CI, CoW target seeding, affected-crate planning, and landing trains."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -626,3 +626,22 @@ def test_cli_affected_config_controls_diff_plan(workspace: Path, tmp_path: Path,
         "crates": [],
     }
 
+
+def test_workspace_graph_keeps_explicit_member_under_excluded_dir(tmp_path: Path):
+    ws = tmp_path / "ws"
+    _write(
+        ws / "Cargo.toml",
+        '[workspace]\n'
+        'members = ["crates/*", "extras/kept"]\n'
+        'exclude = ["extras", "crates/ignored"]\n'
+        'resolver = "2"\n',
+    )
+    _write(ws / "crates/lib/Cargo.toml", '[package]\nname = "crate-lib"\nversion = "0.1.0"\n')
+    _write(ws / "crates/ignored/Cargo.toml", '[package]\nname = "crate-ignored"\nversion = "0.1.0"\n')
+    _write(ws / "extras/kept/Cargo.toml", '[package]\nname = "crate-kept"\nversion = "0.1.0"\n')
+    _write(ws / "extras/skipped/Cargo.toml", '[package]\nname = "crate-skipped"\nversion = "0.1.0"\n')
+
+    members, _ = graph.workspace_graph(ws)
+    names = {meta["name"] for meta in members.values()}
+    assert names == {"crate-lib", "crate-kept"}
+

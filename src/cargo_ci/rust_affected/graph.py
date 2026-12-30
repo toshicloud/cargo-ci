@@ -184,11 +184,10 @@ def workspace_graph(root: Path) -> tuple[dict[str, dict], Dependents]:
         else:
             candidate = (ws_root / entry).resolve()
             try:
-                rel = candidate.relative_to(ws_root).as_posix()
+                candidate.relative_to(ws_root)
             except ValueError as exc:
                 raise RuntimeError(f"workspace member {entry!r} escapes root") from exc
-            if _is_excluded(rel, excludes):
-                continue
+            # Cargo applies exclude to glob matches, not explicitly listed members under an excluded folder.
             if not (candidate / "Cargo.toml").is_file():
                 raise RuntimeError(f"workspace member {entry!r} missing Cargo.toml")
             if candidate not in seen_dirs:
